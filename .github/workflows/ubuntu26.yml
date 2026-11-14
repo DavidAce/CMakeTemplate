@@ -1,0 +1,105 @@
+name: Ubuntu 26.04
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - master
+
+jobs:
+  ci:
+    name: ${{ matrix.compiler }}-conan
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    env:
+      cache-name: cache-${{ matrix.compiler }}-conan
+      CMT_CMAKE_PRESET: github-actions-pkg-conan
+      CFLAGS: -Wall -Wextra -Wpedantic -Wconversion -Wunused
+      CXXFLAGS: -Wall -Wextra -Wpedantic -Wconversion -Wunused
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_SLOPPINESS: include_file_mtime,pch_defines,time_macros
+      CCACHE_MAXSIZE: 384M
+    strategy:
+      fail-fast: false # Keep matrix jobs running so failures are easier to inspect
+      matrix:
+        include:
+          - { compiler: gcc }
+          - { compiler: clang }
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: lukka/get-cmake@v4.4.5
+      - name: Setup Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.x'
+
+      - name: Update apt
+        run: sudo apt-get update
+
+      - name: Prepare cache directories
+        run: mkdir -p "$CCACHE_DIR" ~/.conan2
+
+      # Recipes, build settings, and the runner image must match before restoring dependencies.
+      - name: Choose cache key
+        id: cache-environment
+        env:
+          CACHE_INPUT_HASH: ${{ hashFiles('CMakeLists.txt', 'CMakePresets.json', 'conanfile.txt', 'cmake/**', '.github/workflows/ubuntu26.yml') }}
+          CACHE_WORKFLOW: ${{ github.workflow }}
+          CACHE_JOB: ${{ env.cache-name }}
+        run: echo "prefix=cmt-${CACHE_WORKFLOW}-${RUNNER_OS}-${RUNNER_ARCH}-${ImageOS}-${ImageVersion}-${CACHE_JOB}-${CACHE_INPUT_HASH}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup ccache + conan cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ${{ env.CCACHE_DIR }}
+            ~/.conan2
+          key: ${{ steps.cache-environment.outputs.prefix }}-${{ github.sha }}
+          restore-keys: |
+            ${{ steps.cache-environment.outputs.prefix }}-
+
+      - name: Setup gcc
+        if: matrix.compiler == 'gcc'
+        run: |
+          sudo apt-get install gcc-15 g++-15 -y
+          echo "CC=gcc-15"  >> "$GITHUB_ENV"
+          echo "CXX=g++-15" >> "$GITHUB_ENV"
+
+      - name: Setup clang
+        if: matrix.compiler == 'clang'
+        run: |
+          sudo apt-get install clang-22 libomp-22-dev -y
+          echo "CC=clang-22"    >> "$GITHUB_ENV"
+          echo "CXX=clang++-22" >> "$GITHUB_ENV"
+
+      - name: Setup build tools and MPI
+        run: |
+          sudo apt-get install ccache ninja-build gfortran-15 libopenmpi-dev openmpi-bin autopoint -y
+          echo "FC=gfortran-15" >> "$GITHUB_ENV"
+          echo "CMAKE_GENERATOR=Ninja Multi-Config" >> "$GITHUB_ENV"
+
+      - name: Configure ccache
+        run: |
+          ccache --set-config=max_size="${CCACHE_MAXSIZE}"
+          ccache --show-config
+
+      - name: Setup conan
+        run: |
+          pip install conan
+          conan profile detect --force
+
+      - name: Run CMakePreset
+        uses: lukka/run-cmake@v10.9
+        with:
+          configurePreset: '${{ env.CMT_CMAKE_PRESET }}'
+          configurePresetAdditionalArgs: "['-DCMAKE_C_COMPILER_LAUNCHER=ccache','-DCMAKE_CXX_COMPILER_LAUNCHER=ccache']"
+          buildPreset: '${{ env.CMT_CMAKE_PRESET }}'
+          testPreset: '${{ env.CMT_CMAKE_PRESET }}'
+          testPresetAdditionalArgs: "['--timeout', '600']"
+
+      - name: Show ccache stats
+        run: ccache --show-stats
