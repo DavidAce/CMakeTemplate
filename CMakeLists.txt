@@ -15,11 +15,11 @@ option(CMT_ENABLE_COVERAGE "Adds the --coverage flag (used with github actions)"
 option(CMT_BUILD_BENCH     "Builds benchmarks in ./bench"                         OFF)
 option(CMT_BUILD_EXAMPLES  "Builds examples in ./examples"                        OFF)
 option(CMT_BUILD_TESTS     "Builds unit tests in ./tests"                         OFF)
-option(CMT_CMAKE_DEBUG     "Print info during CMake configuration"                OFF)
+option(CMT_CMAKE_DEBUG     "Print target summary at VERBOSE log level"            OFF)
 
 
 
-if(CMT_DEBUG_CMAKE)
+if(CMT_CMAKE_DEBUG)
     ### Print operating system details
     include(cmake/PrintHostInfo.cmake)
 endif()
@@ -100,6 +100,6 @@ endif()
 
 if(CMT_CMAKE_DEBUG)
     # Print summary of CMake configuration
-    include(cmake/PrintTargetInfo.cmake)
-    print_and_write_project_summary(CMT)
+    include(cmake/PrintTargetSummary.cmake)
+    print_target_summary(CMT)
 endif()
