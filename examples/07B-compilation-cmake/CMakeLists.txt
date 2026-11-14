@@ -20,11 +20,11 @@ target_include_directories(example07B PRIVATE source)
 
 
 ### Find dependencies
-find_package(h5pp       1.11.1  REQUIRED)
-find_package(Eigen3     3.4.0   REQUIRED)
-find_package(spdlog     1.13.0  REQUIRED)
+find_package(h5pp       1.11.3  REQUIRED)
+find_package(Eigen3 5.0.0...<6 REQUIRED)
+find_package(spdlog     1.17.0  REQUIRED)
 find_package(pcg-cpp            REQUIRED)
-find_package(CLI11      2.3.2   REQUIRED)
+find_package(CLI11      2.7.2   REQUIRED)
 find_package(OpenMP             REQUIRED COMPONENTS CXX)
 
 # Link the libraries to the helper target

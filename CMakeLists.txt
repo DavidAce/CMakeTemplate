@@ -35,8 +35,8 @@ target_include_directories(CMT PRIVATE source)
 
 ### Find dependencies
 find_package(h5pp       1.11.3  REQUIRED)
-find_package(Eigen3     5.0.0   REQUIRED)
-find_package(spdlog     1.16.0  REQUIRED)
+find_package(Eigen3 5.0.0...<6 REQUIRED)
+find_package(spdlog     1.17.0  REQUIRED)
 find_package(pcg-cpp            REQUIRED)
 find_package(doctest    2.5.3   REQUIRED)
 find_package(nanobench  4.3.11  REQUIRED)

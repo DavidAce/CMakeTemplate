@@ -1,15 +1,17 @@
+# h5pp v1 currently limits the Eigen range to 5.0.0.
+# spdlog 1.17 uses fmt 12.1.0 in Conan Center.
 [requires]
 h5pp/[>=1.11.3 <1.12]       # For storing data in HDF5 file format
-spdlog/[>=1.16.0 <1.17]     # For logging to stdout
-fmt/[>=12.0.0 <13]          # For formatting strings
-eigen/5.0.0                 # For linear algebra
+spdlog/[>=1.17.0 <1.18]     # For logging to stdout
+fmt/[>=12.1.0 <13]          # For formatting strings
+eigen/[>=5.0.0 <6]                 # For linear algebra
 pcg-cpp/cci.20220409        # For random number generation
 doctest/2.5.3              # For unit tests
 nanobench/4.3.11            # For benchmarking
 cli11/2.7.2                 # For parsing command line arguments
 
 [generators]
-CMakeDeps
+CMakeConfigDeps
 
 [layout]
 cmake_layout
