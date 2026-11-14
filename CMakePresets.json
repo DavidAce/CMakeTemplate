@@ -1,101 +1,176 @@
 {
-  "version": 3,
+  "version": 6,
   "cmakeMinimumRequired": {
     "major": 3,
-    "minor": 24,
+    "minor": 26,
     "patch": 0
   },
   "configurePresets": [
     {
       "name": "default",
       "hidden": true,
-      "binaryDir": "${sourceDir}/build/${presetName}",
-      "cacheVariables": {
-        "CMT_ENABLE_OPENMP": "TRUE",
-        "CMT_ENABLE_MPI": "TRUE",
-        "CMT_BUILD_TESTS": "TRUE",
-        "CMT_BUILD_BENCH": "TRUE",
-        "CMT_BUILD_EXAMPLES": "TRUE",
-        "CMT_CMAKE_DEBUG": "TRUE",
-        "CMAKE_CXX_STANDARD": "20",
-        "CMAKE_CXX_STANDARD_REQUIRED": "TRUE",
-        "CMAKE_CXX_EXTENSIONS": "FALSE",
-        "CMAKE_POSITION_INDEPENDENT_CODE": "TRUE",
-        "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g3 -ggdb -fno-omit-frame-pointer",
-        "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-Og -g3 -g -fno-omit-frame-pointer",
-        "CMAKE_EXPORT_COMPILE_COMMANDS": "TRUE"
-      }
+      "description": "Build directory shared by the generator presets.",
+      "binaryDir": "${sourceDir}/build/${presetName}"
     },
     {
-      "name": "conan",
+      "name": "pkg-conan",
       "hidden": true,
+      "description": "Install dependencies with Conan from PATH. Select C++20 for its generated host profile.",
       "cacheVariables": {
         "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/cmake/conan/conan_provider.cmake",
-        "CMAKE_FIND_PACKAGE_PREFER_CONFIG": "TRUE"
+        "CMAKE_FIND_PACKAGE_PREFER_CONFIG": true,
+        "CMAKE_CXX_STANDARD": "20"
       },
       "environment": {
-        "PATH": "$env{HOME}/anaconda3/bin:$env{HOME}/miniconda3/bin:$penv{PATH}"
+        "PATH": "$env{HOME}/anaconda3/bin${pathListSep}$env{HOME}/miniconda3/bin${pathListSep}$penv{PATH}"
       }
     },
     {
-      "name": "release",
+      "name": "github-actions",
       "hidden": true,
+      "description": "Project integrations, diagnostics, and development settings used by GitHub Actions only.",
+      "inherits": "default",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
-        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -march=native -mtune=native",
-        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "TRUE"
-      }
-    },
-    {
-      "name": "debug",
-      "hidden": true,
-      "cacheVariables": {
-        "CMT_CMAKE_DEBUG": "TRUE",
-        "CMAKE_BUILD_TYPE": "Debug",
-        "BUILD_SHARED_LIBS": "TRUE",
-        "CMAKE_VERBOSE_MAKEFILE": "TRUE",
+        "CMT_ENABLE_OPENMP": true,
+        "CMT_ENABLE_MPI": false,
+        "CMT_BUILD_TESTS": true,
+        "CMT_BUILD_BENCH": true,
+        "CMT_BUILD_EXAMPLES": true,
+        "CMT_CMAKE_DEBUG": true,
+        "CMT_ENABLE_COVERAGE": false,
+        "CMAKE_CONFIGURATION_TYPES": "Debug;Release",
+        "CMAKE_CXX_STANDARD": "20",
+        "CMAKE_CXX_STANDARD_REQUIRED": true,
+        "CMAKE_CXX_EXTENSIONS": false,
+        "CMAKE_POSITION_INDEPENDENT_CODE": true,
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true,
+        "CMAKE_COMPILE_WARNING_AS_ERROR": false,
+        "CMAKE_VERBOSE_MAKEFILE": true,
         "CMAKE_MESSAGE_LOG_LEVEL": "VERBOSE"
       },
       "environment": {
-        "VERBOSE": "1"
+        "NINJA_STATUS": "[run %r|beg %s|fin %f|tot %t|rate %o|time %e]:"
       }
     },
     {
-      "name": "release-conan",
-      "displayName": "Release|march=native|LTO|conan package manager",
+      "name": "ninja",
+      "displayName": "Ninja Multi-Config",
+      "description": "Use Ninja Multi-Config without selecting a dependency provider. Choose the compiler and optional CMakeTemplate features yourself.",
+      "inherits": "default",
+      "generator": "Ninja Multi-Config"
+    },
+    {
+      "name": "ninja-pkg-conan",
+      "displayName": "Ninja with packages provided by Conan",
       "inherits": [
-        "release",
-        "conan",
-        "default"
+        "pkg-conan",
+        "ninja"
       ]
     },
     {
-      "name": "debug-conan",
-      "displayName": "Debug|conan package manager",
+      "name": "windows-vs",
+      "displayName": "Visual Studio",
+      "description": "Use CMake's default Windows generator with x64 architecture, without selecting a dependency provider. Leave CMAKE_GENERATOR unset to allow normal Visual Studio discovery.",
+      "inherits": "default",
+      "architecture": "x64",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "windows-vs-pkg-conan",
+      "displayName": "Visual Studio with packages provided by Conan",
       "inherits": [
-        "debug",
-        "conan",
-        "default"
+        "pkg-conan",
+        "windows-vs"
+      ]
+    },
+    {
+      "name": "github-actions-find",
+      "displayName": "GitHub Actions without package management",
+      "inherits": [
+        "github-actions",
+        "ninja"
+      ],
+      "condition": {
+        "type": "notEquals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMT_ENABLE_MPI": true
+      }
+    },
+    {
+      "name": "github-actions-pkg-conan",
+      "displayName": "GitHub Actions with Conan",
+      "inherits": [
+        "github-actions",
+        "ninja-pkg-conan"
+      ],
+      "condition": {
+        "type": "notEquals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMT_ENABLE_MPI": true
+      }
+    },
+    {
+      "name": "github-actions-windows-pkg-conan",
+      "displayName": "GitHub Actions on Windows with Conan",
+      "inherits": [
+        "github-actions",
+        "windows-vs-pkg-conan"
       ]
     }
   ],
   "buildPresets": [
     {
-      "name": "release-conan",
-      "configurePreset": "release-conan"
+      "name": "ninja",
+      "configurePreset": "ninja",
+      "configuration": "Release"
     },
     {
-      "name": "debug-conan",
-      "configurePreset": "debug-conan"
+      "name": "ninja-pkg-conan",
+      "configurePreset": "ninja-pkg-conan",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-vs",
+      "configurePreset": "windows-vs",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-vs-pkg-conan",
+      "configurePreset": "windows-vs-pkg-conan",
+      "configuration": "Release"
+    },
+    {
+      "name": "github-actions-find",
+      "configurePreset": "github-actions-find",
+      "configuration": "Debug"
+    },
+    {
+      "name": "github-actions-pkg-conan",
+      "configurePreset": "github-actions-pkg-conan",
+      "configuration": "Debug"
+    },
+    {
+      "name": "github-actions-windows-pkg-conan",
+      "configurePreset": "github-actions-windows-pkg-conan",
+      "configuration": "Debug"
     }
   ],
   "testPresets": [
     {
-      "name": "release-conan",
-      "displayName": "Release|conan package manager",
-      "configurePreset": "release-conan",
+      "name": "github-actions",
+      "hidden": true,
       "output": {
-        "verbosity": "extra",
+        "verbosity": "verbose",
         "outputOnFailure": true
       },
       "execution": {
@@ -104,17 +179,100 @@
       }
     },
     {
-      "name": "debug-conan",
-      "displayName": "Debug|conan package manager",
-      "configurePreset": "debug-conan",
-      "output": {
-        "verbosity": "extra",
-        "outputOnFailure": true
-      },
-      "execution": {
-        "noTestsAction": "error",
-        "stopOnFailure": true
-      }
+      "name": "ninja",
+      "configurePreset": "ninja",
+      "configuration": "Release"
+    },
+    {
+      "name": "ninja-pkg-conan",
+      "configurePreset": "ninja-pkg-conan",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-vs",
+      "configurePreset": "windows-vs",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-vs-pkg-conan",
+      "configurePreset": "windows-vs-pkg-conan",
+      "configuration": "Release"
+    },
+    {
+      "name": "github-actions-find",
+      "inherits": "github-actions",
+      "configurePreset": "github-actions-find",
+      "configuration": "Debug"
+    },
+    {
+      "name": "github-actions-pkg-conan",
+      "inherits": "github-actions",
+      "configurePreset": "github-actions-pkg-conan",
+      "configuration": "Debug"
+    },
+    {
+      "name": "github-actions-windows-pkg-conan",
+      "inherits": "github-actions",
+      "configurePreset": "github-actions-windows-pkg-conan",
+      "configuration": "Debug"
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "ninja",
+      "description": "Configure and build in Release. Enable tests, examples, benchmarks, OpenMP, or MPI as needed.",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "ninja"
+        },
+        {
+          "type": "build",
+          "name": "ninja"
+        }
+      ]
+    },
+    {
+      "name": "ninja-pkg-conan",
+      "description": "Configure and build in Release. Enable tests, examples, benchmarks, OpenMP, or MPI as needed.",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "ninja-pkg-conan"
+        },
+        {
+          "type": "build",
+          "name": "ninja-pkg-conan"
+        }
+      ]
+    },
+    {
+      "name": "windows-vs",
+      "description": "Configure and build in Release. Enable tests, examples, benchmarks, OpenMP, or MPI as needed.",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "windows-vs"
+        },
+        {
+          "type": "build",
+          "name": "windows-vs"
+        }
+      ]
+    },
+    {
+      "name": "windows-vs-pkg-conan",
+      "description": "Configure and build in Release. Enable tests, examples, benchmarks, OpenMP, or MPI as needed.",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "windows-vs-pkg-conan"
+        },
+        {
+          "type": "build",
+          "name": "windows-vs-pkg-conan"
+        }
+      ]
     }
   ]
 }

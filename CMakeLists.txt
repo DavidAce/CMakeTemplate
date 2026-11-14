@@ -1,5 +1,5 @@
 
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.26)
 
 ### Setup project name and language
 project(CMT VERSION 1.2
@@ -45,6 +45,9 @@ find_package(CLI11      2.7.2   REQUIRED)
 
 ### Create a helper target that links dependencies (this target can be used to build tests and benchmarks)
 add_library(cmt-libs INTERFACE)
+
+# Express the language requirement on consumers without overriding compiler flags.
+target_compile_features(cmt-libs INTERFACE cxx_std_20)
 
 # Link the libraries to the helper target
 target_link_libraries(cmt-libs INTERFACE h5pp::h5pp)
